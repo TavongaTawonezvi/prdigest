@@ -15,6 +15,31 @@ The model is a **swappable backend** behind a model-free pipeline. The value liv
 the prompt and the gathered structure, not in any single provider, so it defaults to
 Claude but runs against any OpenAI-compatible model.
 
+## Example output
+
+`prdigest` run on a real public repo — [`cli/cli`](https://github.com/cli/cli), one
+week, no setup beyond `gh auth`:
+
+> **TL;DR** — Most of this week's code went into making `gh skill install` faster:
+> #15365 alone adds a ~1.5k-line GraphQL blob-fetching layer, and the skills area is
+> ~85% of all churn. The change most people will feel is #15108: `gh auth login` now
+> asks for expiring, auto-refreshed tokens by default.
+
+> **Themes**
+> - **`gh skill install` fetches files in bulk** — batched GraphQL `Blob.text` queries,
+>   up to 16 in parallel, behind a SHA-verified `BlobCache` (#15365, #15389)
+> - **Expiring tokens are now the default for `gh auth login`** — `--expiring`
+>   deprecated and ignored; `--no-expiring` to opt out (#15108)
+> - **`gh event` keeps up with the Events API** — new event type + a machine-readable
+>   subscription-limit error (#15371, #15377)
+
+> **Worth knowing** — behaviour change: `--expiring=false` is now silently ignored;
+> new exported API in `internal/skills/discovery`; bubbletea 2.3.0 pulls in new
+> indirect deps.
+
+A releases log couldn't tell you *why* skills churned 85% of the week, or that an auth
+default quietly flipped. **Read the full digest → [`examples/sample-digest.md`](examples/sample-digest.md).**
+
 ## How it works
 
 ```
@@ -39,7 +64,11 @@ Only the synthesize stage knows about a model; swap it with one env var.
 python -m prdigest --repo your-org/your-repo --since 7d
 python -m prdigest --repo your-org/your-repo --since 14d -o digest.md
 python -m prdigest --repo your-org/your-repo --no-diffs      # faster, coarser
+python -m prdigest --repo your-org/your-repo --quiet         # no progress on stderr
 ```
+
+As it runs it prints progress milestones to stderr (gather → synthesize → render), so
+the digest on stdout (or in `--output`) stays clean. `--quiet` turns them off.
 
 ### Use a different model
 
@@ -102,6 +131,8 @@ prdigest/
   cli.py          entry point
 prompts/
   repo_digest.md  the synthesis prompt — the core asset
+examples/
+  sample-digest.md  a real run against cli/cli
 config.example.yml  copy to config.yml (gitignored) and edit
 ```
 
