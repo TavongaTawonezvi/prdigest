@@ -9,3 +9,6 @@ config.yml
 digests/
 digest.md
 *.out
+
+# private local automation (RedNotebook + systemd)
+scripts/
