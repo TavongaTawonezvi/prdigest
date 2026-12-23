@@ -1,0 +1,1 @@
+PyYAML>=6.0   ; only needed for --config (org) mode; single-repo mode has zero deps

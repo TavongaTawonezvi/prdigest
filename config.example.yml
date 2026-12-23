@@ -1,0 +1,32 @@
+# prdigest configuration (org mode).
+# Copy this to config.yml and edit it:  cp config.example.yml config.yml
+# config.yml is gitignored, so your real org and repo list never get committed.
+#
+# For a quick single-repo run you don't need a config file at all:
+#   python -m prdigest --repo your-org/your-repo --since 7d
+
+org: your-org            # GitHub org or user that owns the repos
+window_days: 7           # how far back to look
+
+repos:
+  # include: which repos to track.
+  #   - empty []        -> every repo in the org with merged PRs this window
+  #   - names or globs  -> only these (org-wide discovery is skipped)
+  #   Use short repo names (api), not owner/name. Globs allowed: your-org-*, *-service
+  include: []
+  # include:
+  #   - api
+  #   - web
+  #   - payments-service
+
+  # deny: subtracted from whatever `include` produced. Globs allowed.
+  # A repo matching both include and deny is EXCLUDED (deny wins).
+  deny:
+    - "*-sandbox"
+    - legacy-site
+
+model: claude            # 'claude' (local Claude Code CLI) or any OpenAI-compatible
+                         # model id (e.g. gpt-5) with LLM_API_KEY / LLM_BASE_URL set
+output: stdout           # stdout for now; slack / file land in the scheduled version
+diffs: true              # fetch per-PR diffs for richer synthesis (false = faster, coarser)
+diff_max_chars: 20000    # truncate each diff to keep model context sane

@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+# private, per-user config — never commit your org/repo list
+config.yml
+# generated digests
+digests/
+digest.md
+*.out
