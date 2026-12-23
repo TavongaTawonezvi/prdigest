@@ -1,19 +1,14 @@
 # prdigest
 
 A weekly **PR synthesis digest**. It reads the pull requests merged in your repo
-(or across a whole org) over the last week and writes a short brief that answers
-one question: *where did the codebase move, and what do I now need to understand?*
+(or across a whole org) over the last week(adjustable) and writes a short brief that answers
+two questions: *where did the codebase move, and what do I now need to understand/learn?*
 
-Your releases channel is a **log** — it tells you a change happened. `prdigest` is
-**synthesis**: it clusters the week into themes, flags the structural changes that
-shift your mental model, points at the files that churned most, and gives an honest
-read of where things seem to be heading. If the output could have been produced by a
-webhook reading commit metadata, it's doing nothing — the whole point is the
-synthesis.
+`prdigest` is **synthesis**: it clusters the week into themes, flags the structural changes that
+shift your mental model, points at the files that moved the most, and gives an honest
+read of where things seem to be heading.
 
-The model is a **swappable backend** behind a model-free pipeline. The value lives in
-the prompt and the gathered structure, not in any single provider, so it defaults to
-Claude but runs against any OpenAI-compatible model.
+The model is a **swappable backend** behind a **model-agnostic** pipeline.
 
 ## Example output
 
