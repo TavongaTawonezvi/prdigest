@@ -106,9 +106,11 @@ is plumbing.
 
 ## Scheduling it (optional)
 
-To run it weekly, wrap it in a scheduled job (e.g. a GitHub Action on a cron) that runs
-the pipeline headless and writes/posts the digest somewhere your team reads. Keep any
-model API key and tokens in secrets, never in the repo.
+To run it weekly, wrap it in a scheduled job that runs the pipeline headless and
+writes/posts the digest somewhere your team reads. A ready-to-copy GitHub Action is in
+[`examples/github-action.yml`](examples/github-action.yml): it runs on a weekly cron,
+generates the digest with any OpenAI-compatible model (set an `LLM_API_KEY` secret), and
+commits it to `digests/`. Keep any model key or token in secrets, never in the repo.
 
 **Privacy:** org mode reads every in-scope repo and sends diffs to a model API. That's
 normal for internal tooling, but it's a wider blast radius than one repo — get sign-off

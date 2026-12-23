@@ -1,0 +1,57 @@
+# Weekly PR digest via GitHub Actions.
+#
+# Copy this file to  .github/workflows/digest.yml  IN THE REPO YOU WANT DIGESTED.
+# It clones prdigest, runs it over the past week, and commits the digest to digests/.
+#
+# Secrets to set (repo Settings -> Secrets and variables -> Actions):
+#   LLM_API_KEY    your model provider key (any OpenAI-compatible API)
+#   LLM_BASE_URL   optional - only if you are not using OpenAI
+# The built-in GITHUB_TOKEN reads this repo's PRs; for an org-wide digest across
+# several repos, swap in a PAT (as a secret) with read access to them.
+
+name: Weekly PR digest
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"      # 06:00 UTC every Monday - adjust to taste
+  workflow_dispatch: {}       # also runnable on demand from the Actions tab
+
+permissions:
+  contents: write             # so the job can commit the digest back
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this repo
+        uses: actions/checkout@v4
+
+      - name: Get prdigest
+        run: git clone --depth 1 https://github.com/TavongaTawonezvi/prdigest /tmp/prdigest
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r /tmp/prdigest/requirements.txt
+
+      - name: Generate the digest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}        # gh uses this to read PRs
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}    # optional
+        run: |
+          mkdir -p digests
+          PYTHONPATH=/tmp/prdigest python -m prdigest \
+            --repo "${{ github.repository }}" --since 7d --model gpt-5 \
+            -o "digests/$(date +%G-W%V).md"
+
+      - name: Commit the digest
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add digests/
+          git diff --cached --quiet || git commit -m "Weekly PR digest $(date +%G-W%V)"
+          git push
