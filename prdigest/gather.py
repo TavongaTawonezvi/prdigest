@@ -83,11 +83,19 @@ def compute_signals(prs):
     }
 
 
-def gather_repo(repo, window_days, with_diffs=True, diff_max_chars=20000):
+def gather_repo(repo, window_days, with_diffs=True, diff_max_chars=20000, emit=None):
+    def _e(msg, **kw):
+        if emit:
+            emit(msg, **kw)
+
     prs = list_merged_prs(repo, window_days)
-    if with_diffs:
-        for pr in prs:
+    _e(f"{len(prs)} merged PRs in the last {window_days} days")
+    if with_diffs and prs:
+        n = len(prs)
+        for i, pr in enumerate(prs, 1):
             pr["diff"] = fetch_diff(repo, pr["number"], diff_max_chars)
+            _e(f"fetching diffs... {i}/{n}", inplace=True)
+        _e(f"fetched {n} diffs")
     return {
         "repo": repo,
         "window_days": window_days,
