@@ -9,6 +9,7 @@ count lines or guess what a lockfile is; it reasons over facts.
 import datetime
 import json
 import subprocess
+import time
 from collections import defaultdict
 
 DEP_FILES = {
@@ -24,11 +25,18 @@ MIGRATION_HINTS = (
 )
 
 
-def _run(cmd):
-    res = subprocess.run(cmd, capture_output=True, text=True)
-    if res.returncode != 0:
-        raise RuntimeError(f"command failed: {' '.join(cmd)}\n{res.stderr.strip()}")
-    return res.stdout
+def _run(cmd, attempts=3, backoff=3):
+    """Run a command, retrying on failure (transient gh/network errors are common
+    on a scheduled run). Backoff grows: 3s, 6s between tries."""
+    last = ""
+    for i in range(attempts):
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode == 0:
+            return res.stdout
+        last = res.stderr.strip()
+        if i < attempts - 1:
+            time.sleep(backoff * (i + 1))
+    raise RuntimeError(f"command failed after {attempts} attempts: {' '.join(cmd)}\n{last}")
 
 
 def _since(window_days):

@@ -15,6 +15,7 @@ import datetime
 import fnmatch
 import json
 import subprocess
+import time
 
 try:
     import yaml
@@ -61,15 +62,21 @@ def discover_active_repos(org, window_days, limit=500):
     Silent-this-week repos are simply absent, which is what we want.
     """
     since = (datetime.date.today() - datetime.timedelta(days=window_days)).isoformat()
-    res = subprocess.run(
-        ["gh", "search", "prs", "--owner", org, "--merged",
-         "--merged-at", f">={since}", "--json", "repository", "--limit", str(limit)],
-        capture_output=True, text=True,
-    )
-    if res.returncode != 0:
-        raise RuntimeError(f"gh search prs failed: {res.stderr.strip()}")
+    cmd = ["gh", "search", "prs", "--owner", org, "--merged",
+           "--merged-at", f">={since}", "--json", "repository", "--limit", str(limit)]
+    out, last = None, ""
+    for i in range(3):
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode == 0:
+            out = res.stdout
+            break
+        last = res.stderr.strip()
+        if i < 2:
+            time.sleep(3 * (i + 1))
+    if out is None:
+        raise RuntimeError(f"gh search prs failed after 3 attempts: {last}")
     names = set()
-    for row in json.loads(res.stdout or "[]"):
+    for row in json.loads(out or "[]"):
         repo = row.get("repository") or {}
         nm = repo.get("name") or repo.get("nameWithOwner", "").split("/")[-1]
         if nm:
